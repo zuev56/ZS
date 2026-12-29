@@ -113,10 +113,19 @@ internal sealed class RabbitMqListener : IAsyncDisposable
         if (_disposed)
             return;
 
-        await _connection.CloseAsync();
-        await _connection.DisposeAsync();
-        await _channel.CloseAsync();
-        await _channel.DisposeAsync();
+        // Соединение могло не быть установлено (RabbitMQ был недоступен при старте) —
+        // иначе NullReferenceException при остановке приложения.
+        if (_connection != null)
+        {
+            await _connection.CloseAsync();
+            await _connection.DisposeAsync();
+        }
+
+        if (_channel != null)
+        {
+            await _channel.CloseAsync();
+            await _channel.DisposeAsync();
+        }
 
         _disposed = true;
     }
