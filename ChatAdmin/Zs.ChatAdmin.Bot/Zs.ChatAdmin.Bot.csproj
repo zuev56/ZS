@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>exe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
 	  <Nullable>disable</Nullable>
     <AssemblyName>ChatAdmin.Bot</AssemblyName>
     <RootNamespace>ChatAdmin.Bot</RootNamespace>
