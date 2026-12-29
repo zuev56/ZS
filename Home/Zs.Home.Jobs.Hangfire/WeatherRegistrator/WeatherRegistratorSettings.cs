@@ -15,7 +15,8 @@ public sealed class WeatherRegistratorSettings : ICronSettings
     public required IReadOnlyList<Place> Places { get; init; }
 
     // Пустой список допустим: модуль EspMeteo может быть отключён (устройства недоступны в сети).
-    public required IReadOnlyList<Sensor> Sensors { get; init; }
+    // Дефолт обязателен: пустая секция конфигурации биндером не присваивается, свойство осталось бы null.
+    public required IReadOnlyList<Sensor> Sensors { get; init; } = [];
 }
 
 // ReSharper disable once ClassNeverInstantiated.Global
