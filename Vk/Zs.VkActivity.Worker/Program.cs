@@ -1,5 +1,7 @@
+using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,7 +68,25 @@ static void ConfigureServices(HostBuilderContext context, IServiceCollection ser
     using (var serviceScope = services.BuildServiceProvider().GetService<IServiceScopeFactory>()!.CreateScope())
     {
         using var dbContext = serviceScope.ServiceProvider.GetRequiredService<VkActivityContext>();
-        dbContext.Database.EnsureCreated();
+
+        // Ждём готовности postgresql: при одновременном старте контейнеров после перезагрузки хоста
+        // база может быть ещё недоступна. Без ожидания EnsureCreated() роняет процесс на старте,
+        // и docker перезапускает контейнер по кругу (нагрузка на ЦП).
+        var attempt = 0;
+        while (true)
+        {
+            try
+            {
+                dbContext.Database.EnsureCreated();
+                break;
+            }
+            catch (Exception e)
+            {
+                attempt++;
+                Console.WriteLine($"EnsureCreated: ошибка (попытка {attempt}): {e.GetType().Name}: {e.Message}. Повтор через 5 секунд...");
+                Thread.Sleep(TimeSpan.FromSeconds(5));
+            }
+        }
     }
 
     services.AddHostedService<WorkerService>();

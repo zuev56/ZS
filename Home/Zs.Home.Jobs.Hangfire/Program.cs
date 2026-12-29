@@ -58,8 +58,13 @@ var app = builder.Build();
 
 app.Logger.LogProgramStartup();
 
-await InitializeWeatherRegistratorDatabaseAsync(app.Services);
-await DeleteHangfireLocksAsync(app.Services);
+// Ждём готовности инфраструктуры (postgresql, rabbitmq): при одновременном старте контейнеров
+// после перезагрузки хоста зависимые сервисы могут быть ещё недоступны.
+await app.Logger.RunUntilSuccessAsync("Инициализация базы данных WeatherRegistrator",
+    () => InitializeWeatherRegistratorDatabaseAsync(app.Services));
+
+await app.Logger.RunUntilSuccessAsync("Удаление блокировок Hangfire",
+    () => DeleteHangfireLocksAsync(app.Services));
 
 if (app.Environment.IsDevelopment())
 {
@@ -79,7 +84,8 @@ AddRecurringJob<UserWatcherJob, UserWatcherSettings>(app);
 AddRecurringJob<WeatherAnalyzerJob, WeatherAnalyzerSettings>(app);
 AddRecurringJob<WeatherRegistratorJob, WeatherRegistratorSettings>(app);
 
-await SetupRabbitMq(app.Services);
+await app.Logger.RunUntilSuccessAsync("Настройка RabbitMQ",
+    () => SetupRabbitMq(app.Services));
 
 app.Run();
 return;
