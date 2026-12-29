@@ -38,7 +38,3 @@ COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "Zs.Home.Bot.dll"]
  # command-line args (global configuration path)
 CMD ["/opt/configs/"]
-
-# install iputils-ping, lm-sensors
-USER root
-RUN apt update && apt install -y iputils-ping lm-sensors && rm -rf /var/lib/apt/lists/*
