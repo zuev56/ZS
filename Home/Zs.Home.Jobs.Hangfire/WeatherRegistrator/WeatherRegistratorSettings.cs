@@ -14,7 +14,7 @@ public sealed class WeatherRegistratorSettings : ICronSettings
     [Required]
     public required IReadOnlyList<Place> Places { get; init; }
 
-    [Required]
+    // Пустой список допустим: модуль EspMeteo может быть отключён (устройства недоступны в сети).
     public required IReadOnlyList<Sensor> Sensors { get; init; }
 }
 
