@@ -6,7 +6,7 @@ namespace Zs.Home.Jobs;
 
 public static class ServiceCollectionExtensions
 {
-    internal static void AddJobAndTrigger<T>(this IServiceCollectionQuartzConfigurator quartz, IConfiguration config)
+    internal static void AddJobAndTrigger<T>(this IQuartzBuilder quartz, IConfiguration config)
         where T : IJob
     {
         var jobName = typeof(T).Name;

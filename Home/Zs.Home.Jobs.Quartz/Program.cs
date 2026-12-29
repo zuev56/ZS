@@ -4,12 +4,12 @@ using Zs.Home.Jobs;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddQuartz(q =>
+builder.AddQuartz(q =>
 {
     q.AddJobAndTrigger<HelloWorldJob>(builder.Configuration);
 });
 
-builder.Services.AddQuartzHostedService(
+builder.AddQuartzHostedService(
     static q => q.WaitForJobsToComplete = true);
 
 await builder.Build().RunAsync();
