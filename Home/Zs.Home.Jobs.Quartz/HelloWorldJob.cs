@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Quartz;
 
@@ -11,9 +12,9 @@ public class HelloWorldJob : IJob
         _logger = logger;
     }
 
-    public Task Execute(IJobExecutionContext context)
+    public ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Hello world!");
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 }

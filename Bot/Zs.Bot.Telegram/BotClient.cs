@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Telegram.Bot;
-using Telegram.Bot.Extensions.Polling;
+using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Zs.Bot.Data.Models;
@@ -114,8 +114,11 @@ public sealed class BotClient : IBotClient
         text = PrepareMessageText(text);
         var telegramChatId = chat.Id;
         var replyToMessageId = (int?)messageToReply?.Id;
-        var message = await _telegramBotClient.SendTextMessageAsync(
-            telegramChatId, text, replyToMessageId: replyToMessageId, cancellationToken: cancellationToken);
+        ReplyParameters? replyParameters = replyToMessageId.HasValue
+            ? new ReplyParameters { MessageId = replyToMessageId.Value }
+            : null;
+        var message = await _telegramBotClient.SendMessage(
+            telegramChatId, text, replyParameters: replyParameters, cancellationToken: cancellationToken);
 
         await StartMessagePipelineAsync(message, MessageAction.Sent, cancellationToken);
 
@@ -140,7 +143,7 @@ public sealed class BotClient : IBotClient
     {
         var chatId = message.ChatId;
         var messageId = (int)message.Id;
-        await _telegramBotClient.DeleteMessageAsync(chatId, messageId, cancellationToken: cancellationToken);
+        await _telegramBotClient.DeleteMessage(chatId, messageId, cancellationToken);
 
         var telegramMessage = JsonSerializer.Deserialize<Message>(message.RawData)!;
         await StartMessagePipelineAsync(telegramMessage, MessageAction.Deleted, cancellationToken);
@@ -148,7 +151,7 @@ public sealed class BotClient : IBotClient
 
     public async Task<string> GetBotInfoAsync(CancellationToken cancellationToken = default)
     {
-        var bot = await _telegramBotClient.GetMeAsync(cancellationToken).ConfigureAwait(false);
+        var bot = await _telegramBotClient.GetMe(cancellationToken).ConfigureAwait(false);
         var json = JsonSerializer.Serialize(bot);
         _logger.LogDebugIfNeed("Get bot info: {Bot}", json);
 

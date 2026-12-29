@@ -3,11 +3,11 @@
 # sudo docker buildx build --platform linux/arm64 -t zs-rtsp-to-hls-converter -f Dockerfile .
 # docker run -e HOSTNAME=$(hostname) --name rtsp-to-hls-converter -v /opt/configs:/opt/configs/:ro -v /opt/videos:/opt/videos/ -it zs-rtsp-to-hls-converter
 
-FROM mcr.microsoft.com/dotnet/runtime:9.0 AS base
+FROM mcr.microsoft.com/dotnet/runtime:11.0 AS base
 USER $APP_UID
 WORKDIR /app
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["VideoStreaming/Zs.RtspToHlsConverter/Zs.RtspToHlsConverter.csproj", "VideoStreaming/Zs.RtspToHlsConverter/"]
