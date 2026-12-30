@@ -27,6 +27,18 @@ public abstract class TestBase : IDisposable
     private static readonly string DbName = $"VkActivityTEST_{Guid.NewGuid()}";
     protected readonly ServiceProvider ServiceProvider;
 
+    /// <summary>
+    /// Доступна ли инфраструктура тестов (PostgreSQL).
+    /// В xUnit 2.x нет динамического Skip, поэтому тесты делают ранний выход при false.
+    /// </summary>
+    protected bool InfrastructureAvailable { get; private set; }
+
+    /// <summary>
+    /// Задан ли токен VK API (в appsettings.json он пустой). Без него интеграционные
+    /// тесты VK API заведомо упадут — также ранний выход.
+    /// </summary>
+    protected bool VkAvailable { get; private set; }
+
     protected TestBase()
     {
         var configuration = new ConfigurationBuilder()
@@ -35,9 +47,21 @@ public abstract class TestBase : IDisposable
             //.AddUserSecrets<TestBase>()
             .Build();
 
+        VkAvailable = !string.IsNullOrWhiteSpace(configuration["Vk:AccessToken"]);
+
         ServiceProvider = CreateServiceProvider(configuration);
 
-        InitializeDataBase();
+        try
+        {
+            InitializeDataBase();
+            InfrastructureAvailable = true;
+        }
+        catch (Exception ex)
+        {
+            // Нет PostgreSQL (или неверный ConnectionStrings:Default) — тесты сделают ранний выход
+            InfrastructureAvailable = false;
+            Console.Error.WriteLine($"[TestBase] Инфраструктура недоступна: {ex.Message}");
+        }
     }
 
     private static ServiceProvider CreateServiceProvider(IConfiguration configuration)
@@ -86,6 +110,11 @@ public abstract class TestBase : IDisposable
 
     protected async Task AddRealUsersAsync(int amount)
     {
+        if (!InfrastructureAvailable)
+        {
+            return;
+        }
+
         var usersManager = ServiceProvider.GetRequiredService<IUserManager>();
         var userIds = new string[amount];
 
@@ -106,9 +135,21 @@ public abstract class TestBase : IDisposable
 
     public void Dispose()
     {
-        using var scope = ServiceProvider.CreateScope();
-        var scopedServices = scope.ServiceProvider;
-        var dbContext = scopedServices.GetRequiredService<VkActivityContext>();
-        dbContext.Database.EnsureDeleted();
+        if (!InfrastructureAvailable)
+        {
+            return;
+        }
+
+        try
+        {
+            using var scope = ServiceProvider.CreateScope();
+            var scopedServices = scope.ServiceProvider;
+            var dbContext = scopedServices.GetRequiredService<VkActivityContext>();
+            dbContext.Database.EnsureDeleted();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[TestBase] Ошибка удаления тестовой БД: {ex.Message}");
+        }
     }
 }

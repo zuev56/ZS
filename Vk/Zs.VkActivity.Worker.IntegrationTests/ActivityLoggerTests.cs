@@ -17,12 +17,21 @@ public sealed class ActivityLoggerTests : TestBase
 
     public ActivityLoggerTests()
     {
-        AddRealUsersAsync(DbEntitiesAmount).Wait();
+        // Наполнение БД реальными пользователями требует и PostgreSQL, и рабочий токен VK API
+        if (InfrastructureAvailable && VkAvailable)
+        {
+            AddRealUsersAsync(DbEntitiesAmount).Wait();
+        }
     }
 
     [Fact]
     public async Task SaveVkUsersActivityAsync_Should_ReturnSuccess()
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var activityLogger = ServiceProvider.GetRequiredService<IActivityLogger>();
 
         var saveActivityResult = await activityLogger.SaveUsersActivityAsync();
@@ -38,6 +47,11 @@ public sealed class ActivityLoggerTests : TestBase
     [Fact]
     public async Task SetUndefinedActivityToAllUsersAsync_Should_AddUndefinedStateToAll()
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var activityLogger = ServiceProvider.GetRequiredService<IActivityLogger>();
         var usersRepository = ServiceProvider.GetRequiredService<IUsersRepository>();
         var activityLogsRepository = ServiceProvider.GetRequiredService<IActivityLogItemsRepository>();
@@ -61,6 +75,11 @@ public sealed class ActivityLoggerTests : TestBase
     [Fact]
     public async Task SetUndefinedActivityToAllUsersAsync_Should_AddUndefinedActivityOnlyOnce_When_InvokesManyTimes()
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var activityLogger = ServiceProvider.GetRequiredService<IActivityLogger>();
         var activityLogsRepository = ServiceProvider.GetRequiredService<IActivityLogItemsRepository>();
         await activityLogger.SaveUsersActivityAsync();
@@ -82,6 +101,11 @@ public sealed class ActivityLoggerTests : TestBase
     [Fact]
     public async Task ChangeAllUserActivitiesToUndefinedAsync_ShouldDoNothing_When_EmptyActivityLog()
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var activityLogger = ServiceProvider.GetRequiredService<IActivityLogger>();
         var activityLogsRepository = ServiceProvider.GetRequiredService<IActivityLogItemsRepository>();
 

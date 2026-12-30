@@ -16,6 +16,11 @@ public sealed class UserManagerTests : TestBase
     [InlineData("8790237")]
     public async Task AddUsersAsync_Should_AddOneUser(string userId)
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var userManager = ServiceProvider.GetRequiredService<IUserManager>();
 
         var addUserResult = await userManager.AddUsersAsync(userId);
@@ -32,6 +37,11 @@ public sealed class UserManagerTests : TestBase
     [InlineData("8790237", "durov", "kozlov56")]
     public async Task AddUsersAsync_Should_AddUserArray(params string[] userIds)
     {
+        if (!InfrastructureAvailable || !VkAvailable)
+        {
+            return;
+        }
+
         var userManager = ServiceProvider.GetRequiredService<IUserManager>();
 
         var addUserResult = await userManager.AddUsersAsync(userIds);

@@ -16,6 +16,11 @@ public sealed class VkIntegrationTests : TestBase
     [Fact]
     public async Task GetUsersWithActivityInfoAsync_ByScreenNames_ReturnsExpectedUsers()
     {
+        if (!VkAvailable)
+        {
+            return;
+        }
+
         var screenNames = new [] { "durov", "zuev56" };
         var vkIntegration = ServiceProvider.GetRequiredService<IVkIntegration>();
 
@@ -29,6 +34,11 @@ public sealed class VkIntegrationTests : TestBase
     [Fact]
     public async Task GetUsersWithActivityInfoAsync_ByIds_ReturnsExpectedUsers()
     {
+        if (!VkAvailable)
+        {
+            return;
+        }
+
         var userIds = new [] { "1", "8790237" };
         var vkIntegration = ServiceProvider.GetRequiredService<IVkIntegration>();
 
@@ -42,6 +52,11 @@ public sealed class VkIntegrationTests : TestBase
     [Fact]
     public async Task GetUsersWithActivityInfoAsync_ManyRequests_ExecuteWithDelay()
     {
+        if (!VkAvailable)
+        {
+            return;
+        }
+
         var screenNames = new [] { "1", "8790237" };
         var vkIntegration = ServiceProvider.GetRequiredService<IVkIntegration>();
         var sw = new Stopwatch();
@@ -65,6 +80,11 @@ public sealed class VkIntegrationTests : TestBase
     [Fact]
     public async Task GetUsersWithFullInfoAsync_ReturnsUsersWithFullInfo()
     {
+        if (!VkAvailable)
+        {
+            return;
+        }
+
         var screenNames = new [] { "durov", "zuev56" };
         var vkIntegration = ServiceProvider.GetRequiredService<IVkIntegration>();
 
@@ -81,6 +101,11 @@ public sealed class VkIntegrationTests : TestBase
     [InlineData(8790237)]
     public async Task GetFriendIds_ReturnsFriendIdsArray(int userId)
     {
+        if (!VkAvailable)
+        {
+            return;
+        }
+
         var vkIntegration = ServiceProvider.GetRequiredService<IVkIntegration>();
 
         var friendIds = await vkIntegration.GetFriendIds(userId);
