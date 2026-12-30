@@ -13,7 +13,7 @@
 | `Common/` | Общие библиотеки (Result/Fault, расширения, ConnectionAnalyzer, планировщик, ShellLauncher, Postgres-клиент). NuGet 9.0.0 | Unit + Integration |
 | `Bot/` | Универсальная платформа ботов: ядро данных, движок команд, клиенты Telegram/VK, демо-бот | Unit + Integration |
 | `ChatAdmin/` | Бот-модератор Telegram-чатов (предупреждения/баны). **Залежалый**: ссылается на NuGet 6.x, а не на локальные проекты | Практически пустые |
-| `Home/` | Домашняя автоматизация: WebApi, бот, Hangfire/Quartz-задачи, Razor-клиент, AI-агент (SemanticKernel) | Нет |
+| `Home/` | Домашняя автоматизация: WebApi, бот, Hangfire/Quartz-задачи, Razor-клиент, AI-агент (SemanticKernel) | Unit (191) |
 | `Parsers/` | Парсер метеостанций ESPMeteo (HTML, HttpClient) | Unit |
 | `VideoStreaming/` | RTSP → HLS (ffmpeg), просмотр видео/фото в браузере | Нет |
 | `Vk/` | Учёт активности пользователей VK (VK API 5.199): Worker + WebApi | Unit + Integration |

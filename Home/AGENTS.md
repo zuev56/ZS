@@ -1,6 +1,6 @@
 # Home — домашняя автоматизация
 
-Самая связанная группа: умный дом + бот + погода + AI-агент. Стек: net11.0, EF Core 11.0.1, MediatR 15.0.0, NSwag 14.8.0, Serilog → Seq. Тестов нет.
+Самая связанная группа: умный дом + бот + погода + AI-агент. Стек: net11.0, EF Core 11.0.1, MediatR 15.0.0, NSwag 14.8.0, Serilog → Seq.
 
 ## Проекты
 
@@ -18,6 +18,25 @@
 - → Bot: Bot.Telegram, Bot.Vk, Bot.Data.PostgreSQL (Home.Bot).
 - → Parsers: Zs.Parser.EspMeteo (WebApi, Hangfire).
 - → Vk: Zs.VkActivity.WebApi.Client — единственная межгрупповая связь, но клиент пуст (без кода).
+
+## Тесты
+
+Unit-тест-проекты (xunit 2.9.3 + Moq 4.21.0 + FluentAssertions 8.12.1, net11.0):
+
+- `Zs.Home.Application.UnitTests` (26) — UserWatcher, SeqLogAnalyzer, LogEntry, HardwareMonitorStub.
+- `Zs.Home.WebApi.UnitTests` (43) — EspMeteoAnalysisResult, TimeRange, Ping-модели, MediatR-хендлеры.
+- `Zs.Home.ClientApp.UnitTests` (73) — Mapper, TimeSpanExtensions, AnalogParameter, Ping/Vk-хендлеры.
+- `Zs.Home.Bot.UnitTests` (49) — Notifier, CommandHandler, SystemStatusService, шаги пайплайна, SchedulerExtensions.
+
+Запуск: `dotnet test Home/<Проект>.UnitTests`. Во всех 4 боевые csproj добавлен только
+`InternalsVisibleTo` на соответствующий тест-проект (internal sealed классы бота не мокаются —
+реальные экземпляры с мок-зависимостями).
+
+Известные баги/особенности, зафиксированные тестами (код не менялся):
+недостижимый `DeviationType.LoLo` в EspMeteoAnalysisResult; fire-and-forget в
+Notifier.ForceNotifyAsync; `Time.Milliseconds` вместо `TotalMilliseconds` и висячий пробел
+в GetPingStatusAsync; null-пороги `Round(null) → 0.0` в AnalogParameter; Mapper требует
+заполненную навигацию `Source.Place`.
 
 ## Деплой
 
