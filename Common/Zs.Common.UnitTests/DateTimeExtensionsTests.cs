@@ -53,4 +53,18 @@ public sealed class DateTimeExtensionsTests
 
         unixTime.Should().Be(expectedUnixTime);
     }
+
+    [Fact]
+    public void ToUnixEpoch_ShouldSaturateToIntMax_When_DateIsAfter2038()
+    {
+        // БАГ: переполнение int (проблема 2038 года).
+        // В .NET 9+ преобразование double→int в unchecked-контексте определено:
+        // значения вне диапазона насыщаются до границ типа, поэтому
+        // результат — int.MaxValue, а не оборачивание в отрицательный.
+        var dateAfter2038 = new DateTime(2040, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var seconds = dateAfter2038.ToUnixEpoch();
+
+        seconds.Should().Be(int.MaxValue);
+    }
 }

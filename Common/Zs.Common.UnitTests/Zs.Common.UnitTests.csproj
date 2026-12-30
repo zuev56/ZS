@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="TestResources\SampleData.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Zs.Common\Zs.Common.csproj" />
   </ItemGroup>
 

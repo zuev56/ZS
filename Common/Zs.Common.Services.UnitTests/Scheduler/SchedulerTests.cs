@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Xunit;
@@ -50,6 +51,38 @@ namespace Zs.Common.Services.UnitTests.Scheduler
             job.LastRunUtcDate.Should().NotBeNull();
             job.LastResult.Should().BeNull();
             job.IdleStepsCount.Should().BeInRange(0, 5);
+        }
+
+        [Fact]
+        public async Task Scheduler_Should_NotRunJobWithFutureStartDate()
+        {
+            var period = 100.Milliseconds();
+            var job = new ProgramJob<int>(
+                static () => Task.FromResult(ProgramJobResultValue),
+                period,
+                DateTime.UtcNow.AddHours(1));
+            var scheduler = new Zs.Common.Services.Scheduling.Scheduler();
+            scheduler.Jobs.Add(job);
+
+            scheduler.Start(0.Seconds(), period);
+            await Task.Delay(period * 3);
+            scheduler.Stop();
+
+            job.Counter.Should().Be(0);
+            job.LastRunUtcDate.Should().BeNull();
+            job.LastResult.Should().BeNull();
+        }
+
+        [Fact]
+        public void Scheduler_Should_LogStartAndStop()
+        {
+            var logger = new FakeLogger<Zs.Common.Services.Scheduling.Scheduler>();
+            var scheduler = new Zs.Common.Services.Scheduling.Scheduler(logger);
+
+            scheduler.Start(1.Seconds(), 1.Seconds());
+            scheduler.Stop();
+
+            logger.Entries.Select(e => e.Message).Should().Equal("Scheduler started", "Scheduler stopped");
         }
 
         private static ProgramJob<int> CreateProgramJob(TimeSpan period)
