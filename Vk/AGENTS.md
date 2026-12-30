@@ -16,7 +16,33 @@ Home.Application → Zs.VkActivity.WebApi.Client (единственная ме�
 
 ## Тесты
 
-Единственная группа с полным набором: `WebApi.UnitTests`, `WebApi.IntegrationTests`, `Worker.UnitTests`, `Worker.IntegrationTests` (xUnit, Moq, FluentAssertions, EF InMemory).
+Единственная группа с полным набором: `WebApi.UnitTests`, `WebApi.IntegrationTests`, `Worker.UnitTests`, `Worker.IntegrationTests` (xUnit 2.9.3, Moq 4.21.0, FluentAssertions 8.12.1, EF InMemory).
+
+Юнит-проекты (без внешних сервисов, `dotnet test Vk/<Проект>` — зелёные):
+
+- `Zs.VkActivity.Worker.UnitTests` (72) — ActivityLogger, UserManager (InMemory + Moq), Mapper, VkIntegration (валидация аргументов); тесты Common/Data лежат здесь же (`Data/`): User, UsersRepository, ActivityLogItemsRepository, BaseRepository, VkActivityContextFactory.
+- `Zs.VkActivity.WebApi.UnitTests` (103) — ActivityAnalyzer (Moq, не InMemory: `FindLastUsersActivityAsync` — сырой SQL `WITH RECURSIVE`), Mapper, модели, JsonBooleanConverter, ApiExceptionFilter, все 5 контроллеров (прямая инициализация с моками).
+
+Интеграционные проекты (без PostgreSQL/VK-токена проходят с ранним выходом — динамического Skip в xUnit 2.x нет):
+
+- `Zs.VkActivity.Worker.IntegrationTests` (14, из них 1 явный Skip) — TestBase: guard'ы `InfrastructureAvailable` (PostgreSQL из appsettings.json, порт 5632) и `VkAvailable` (пустой AccessToken).
+- `Zs.VkActivity.WebApi.IntegrationTests` (15) — TestServer-хост с реальными контроллерами/маршрутами/[ServiceFilter(ApiExceptionFilter)]/прод-JSON-опциями (camelCase + JsonStringEnumConverter); `IActivityAnalyzer`/`IUserManager` — моки. Program.cs намеренно не используется (поднимает реальный Npgsql с EnsureCreated-циклом).
+
+Известные баги/особенности, зафиксированные тестами (боевой код не менялся):
+
+- `ActivityAnalyzer.GetTimeOnPlatforms` использует `TimeSpan.Seconds` (0..59) вместо `TotalSeconds` — активность ≥ 1 часа теряется в `ActivitySec` (влияет на сортировку в `GetUsersWithActivityAsync`).
+- `ArgumentNullException.ThrowIfNull(nameof(x))` — no-op (проверяется имя параметра, а не объект): в Mapper (WebApi и Common) вместо ArgumentNullException возникает NullReferenceException.
+- `DetailedActivity.Url` берёт id из поля `"id"` внутри `RawData`, а не из `User.Id`; невалидный JSON → JsonException, отсутствие поля → KeyNotFoundException.
+- `JsonBooleanConverter.Write` — мёртвый код: сразу `NotImplementedException` (не зарегистрирован в проде, комментарий в Program.cs: "Can't setup in tests").
+- Контроллеры при неуспешном Result читают `.Value`, который бросает `FaultException` (спасает только `ApiExceptionFilter` → 500 с JSON Fault).
+- `HealthCheckController` в ветке GET требует реальной PostgreSQL (`DbInfoService.GetInfoAsync`) — не покрыт юнит-тестами; покрыт только HEAD.
+- `UsersRepository.UpdateRangeAsync` (конкретный класс) требует явный CancellationToken (дефолта нет, хотя в интерфейсе есть) и всегда возвращает Success (результат `saved` игнорируется).
+- `BaseRepository.UpdateAsync/UpdateRangeAsync<TId>` бросают `NotImplementedException` синхронно.
+- `User.Equals` сравнивает Id + FirstName + LastName + RawData (не даты/Status).
+- `GetUsersWithActivityAsync` при падении `GetUsersAsync` возвращает его fault (`GetUsersError`); собственный `GetUsersWithActivityError` — только при падении следующих вызовов репозиториев.
+- `VkIntegration` sealed с внутренним HttpClient — мокируется только валидация аргументов.
+- `WebApi.Client/ClientWebApi.cs` — сгенерированный NSwag код, не тестируется.
+- Расхождения InternalsVisibleTo: Program.cs Worker указывает "Worker.UnitTests" (имя сборки `Zs.VkActivity.Worker.UnitTests` — не совпадает), WebApi — "Api.UnitTests"/"Api.IntegrationTests" (не совпадают); в `WebApi.UnitTests/Data/StubFactory.cs` — `[assembly: InternalsVisibleTo("Worker.IntegrationTests")]`.
 
 ## Деплой
 

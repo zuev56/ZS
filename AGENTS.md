@@ -16,7 +16,7 @@
 | `Home/` | Домашняя автоматизация: WebApi, бот, Hangfire/Quartz-задачи, Razor-клиент, AI-агент (SemanticKernel) | Unit (191) |
 | `Parsers/` | Парсер метеостанций ESPMeteo (HTML, HttpClient) | Unit |
 | `VideoStreaming/` | RTSP → HLS (ffmpeg), просмотр видео/фото в браузере | Нет |
-| `Vk/` | Учёт активности пользователей VK (VK API 5.199): Worker + WebApi | Unit + Integration |
+| `Vk/` | Учёт активности пользователей VK (VK API 5.199): Worker + WebApi | Unit (175) + Integration (29) |
 | `DataGateway/` | Мёртв: остался только Directory.Packages.props удалённого проекта PhotoVideoViewer (Avalonia), в sln не входит | — |
 
 ## Схема зависимостей (ProjectReference)
