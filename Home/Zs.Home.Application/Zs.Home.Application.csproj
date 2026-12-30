@@ -7,6 +7,12 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+        <_Parameter1>Zs.Home.Application.UnitTests</_Parameter1>
+      </AssemblyAttribute>
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\..\Common\Zs.Common.Services\Zs.Common.Services.csproj" />
       <ProjectReference Include="..\..\Vk\Zs.VkActivity.WebApi.Client\Zs.VkActivity.WebApi.Client.csproj" />
     </ItemGroup>
