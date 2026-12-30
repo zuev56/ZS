@@ -27,6 +27,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Zs.Common.Services\Zs.Common.Services.csproj" />
+      <ProjectReference Include="..\Zs.Common.Data.Postgres\Zs.Common.Data.Postgres.csproj" />
     </ItemGroup>
 
     <ItemGroup>

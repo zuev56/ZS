@@ -1,3 +1,4 @@
+using System;
 using FluentAssertions;
 using Xunit;
 using Zs.Common.Extensions;
@@ -18,5 +19,38 @@ public sealed class LongExtensionsTests
         var size = bytesAmount.BytesAmountToSizeString();
 
         size.Should().Be(expectedValue);
+    }
+
+    [Fact]
+    public void BytesAmountToSizeString_ShouldThrow_IndexOutOfRangeException_When_BytesAmountIsZero()
+    {
+        // БАГ: Math.Log(0) == -Infinity; в .NET 9+ (int)(-Infinity) == int.MinValue,
+        // дальше units[num] — IndexOutOfRangeException.
+        var act = () => 0L.BytesAmountToSizeString();
+
+        act.Should().Throw<IndexOutOfRangeException>();
+    }
+
+    [Theory]
+    [InlineData(-1L, "-1 Bytes")]
+    [InlineData(-1024L, "-1024 Bytes")]
+    public void BytesAmountToSizeString_ShouldReturnNegativeValue_When_BytesAmountIsNegative(long bytesAmount, string expectedValue)
+    {
+        // БАГ/особенность: Math.Log(отрицательного) == NaN, а (int)NaN == 0,
+        // поэтому отрицательные значения возвращаются как есть с единицей "Bytes".
+        var size = bytesAmount.BytesAmountToSizeString();
+
+        size.Should().Be(expectedValue);
+    }
+
+    [Fact]
+    public void BytesAmountToSizeString_ShouldThrow_IndexOutOfRangeException_When_BytesAmountIsPetabytes()
+    {
+        // Единиц измерения заканчивается на TB: индекс 5 выходит за границы массива.
+        var petabytes = 1024L * 1024 * 1024 * 1024 * 1024;
+
+        var act = () => petabytes.BytesAmountToSizeString();
+
+        act.Should().Throw<IndexOutOfRangeException>();
     }
 }

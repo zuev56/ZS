@@ -20,4 +20,31 @@ public sealed class TimeSpanExtensionsTests
 
         timeString.Should().Be(expectedValue);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void Suffixes_ShouldReturn_ExpectedTimeSpan(int value)
+    {
+        value.Microseconds().Should().Be(TimeSpan.FromMicroseconds(value));
+        value.Milliseconds().Should().Be(TimeSpan.FromMilliseconds(value));
+        value.Seconds().Should().Be(TimeSpan.FromSeconds(value));
+        value.Minutes().Should().Be(TimeSpan.FromMinutes(value));
+        value.Hours().Should().Be(TimeSpan.FromHours(value));
+        value.Days().Should().Be(TimeSpan.FromDays(value));
+        value.Ticks().Should().Be(TimeSpan.FromTicks(value));
+    }
+
+    [Fact]
+    public void DoubleSuffixes_ShouldReturn_ExpectedTimeSpan()
+    {
+        const double value = 1.5;
+
+        value.Microseconds().Should().Be(TimeSpan.FromMicroseconds(value));
+        value.Milliseconds().Should().Be(TimeSpan.FromMilliseconds(value));
+        value.Seconds().Should().Be(TimeSpan.FromSeconds(value));
+        value.Minutes().Should().Be(TimeSpan.FromMinutes(value));
+        value.Hours().Should().Be(TimeSpan.FromHours(value));
+        value.Days().Should().Be(TimeSpan.FromDays(value));
+    }
 }
