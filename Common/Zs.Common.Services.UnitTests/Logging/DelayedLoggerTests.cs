@@ -90,11 +90,13 @@ public sealed class DelayedLoggerTests
         summary.Should().Contain("occured 2 times");
     }
 
-    [Fact]
-    public async Task SetupLogMessage_ShouldNotUpdateInterval_When_MessageAlreadyRegistered()
+    [Fact(Skip = "БАГ: SetupLogMessage повторно не обновляет интервал")]
+    public async Task SetupLogMessage_ShouldUpdateInterval_When_MessageAlreadyRegistered()
     {
         // БАГ: AddOrUpdate с фабриккой (_, value) => value сохраняет ПЕРВОЕ значение,
         // поэтому повторный SetupLogMessage с меньшим интервалом игнорируется.
+        // Ожидаемое исправление: AddOrUpdate(key, (_, _) => newValue) —
+        // перезаписывать интервал при повторной регистрации.
         var factory = new FakeLoggerFactory();
         using var delayedLogger = CreateDelayedLogger(factory);
 
@@ -103,10 +105,10 @@ public sealed class DelayedLoggerTests
 
         delayedLogger.Log("message", LogLevel.Information);
 
-        // Проверяем, что сводка НЕ появилась: фактический интервал — 1 час.
-        await Task.Delay(300);
+        // Фактический интервал — 1 мс, сводка обязана появиться:
+        var summary = await WaitForSummaryToLog(factory, "message");
 
-        factory.SharedLogger.Entries.Should().BeEmpty();
+        summary.Should().Contain("occured 1 times");
     }
 
     private static async Task<string> WaitForSummaryToLog(FakeLoggerFactory factory, string messagePart)

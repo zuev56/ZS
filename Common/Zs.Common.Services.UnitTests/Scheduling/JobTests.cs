@@ -92,19 +92,23 @@ public sealed class JobTests
         job.Description.Should().Be("program job");
     }
 
-    [Fact]
-    public async Task ProgramJob_ShouldPropagateException_When_MethodThrows()
+    [Fact(Skip = "БАГ: ProgramJob не перехватывает исключения — нарушен единый контракт с SqlJob")]
+    public async Task ProgramJob_ShouldSetFailResult_When_MethodThrows()
     {
         // БАГ/особенность: ProgramJob не перехватывает исключения метода —
-        // они всплывают из ExecuteAsync (в отличие от SqlJob).
+        // они всплывают из ExecuteAsync (в отличие от SqlJob, который возвращает
+        // Fail с кодом SqlJobExecutionError). Единый контракт JobBase нарушен:
+        // LastResult/ExecutionCompleted не заполняются.
+        // Ожидаемое исправление: перехватывать исключения в ProgramJob и
+        // выставлять Fail-результат (как в SqlJob).
         var job = new ProgramJob(
             TimeSpan.FromSeconds(1),
             () => throw new InvalidOperationException("method error"));
 
-        var act = () => job.ExecuteAsync();
+        await job.ExecuteAsync();
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
-        job.LastResult.Should().BeNull();
+        job.LastResult.Should().NotBeNull();
+        job.LastResult!.Successful.Should().BeFalse();
     }
 
     [Fact]

@@ -125,15 +125,20 @@ public sealed class ResultTests
         exception.Fault.Should().BeSameAs(fault);
     }
 
-    [Fact]
-    public void Should_ReturnSuccessfulResult_When_NullFaultImplicitlyConvertedToParametrizedResult()
+    [Fact(Skip = "БАГ: (Fault)null неявно приводится к УСПЕШНОМУ Result<T>")]
+    public void Should_Throw_When_NullFaultImplicitlyConvertedToParametrizedResult()
     {
         // БАГ: implicit-оператор Result<TValue>(Fault) не проверяет fault на null,
-        // поэтому (Fault)null даёт УСПЕШНЫЙ результат со значением по умолчанию.
-        Result<string> result = (Fault)null!;
+        // поэтому (Fault)null молча даёт УСПЕШНЫЙ результат — ошибочные данные
+        // невидимы для вызывающего кода.
+        // Ожидаемое исправление: ArgumentNullException.ThrowIfNull(fault)
+        // в операторе или в конструкторе Result<TValue>(TValue, Fault?).
+        var act = () =>
+        {
+            Result<string> result = (Fault)null!;
+            return result;
+        };
 
-        result.Successful.Should().BeTrue();
-        result.Fault.Should().BeNull();
-        result.Value.Should().BeNull();
+        act.Should().Throw<ArgumentNullException>();
     }
 }

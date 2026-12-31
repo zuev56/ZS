@@ -39,10 +39,12 @@ public sealed class DbDataReaderExtensionsTests
         json.Should().Contain("\"Name\": \"y\"");
     }
 
-    [Fact]
-    public async Task ReadToJsonAsync_ShouldStopReading_When_FirstColumnIsDBNull()
+    [Fact(Skip = "БАГ: DBNull в первой колонке обрывает чтение всех оставшихся строк")]
+    public async Task ReadToJsonAsync_ShouldNotLoseRows_When_FirstColumnIsDBNull()
     {
-        // БАГ/особенность: DBNull в ПЕРВОЙ колонке обрывает чтение всех оставшихся строк.
+        // БАГ: DBNull в ПЕРВОЙ колонке вызывает break — все последующие строки
+        // теряются молча. Ожидаемое исправление: пропускать строку (continue)
+        // либо не проверять первую колонку вовсе.
         var rows = new List<Dictionary<string, object?>>
         {
             new() { ["Id"] = 1, ["Name"] = "x" },
@@ -54,14 +56,15 @@ public sealed class DbDataReaderExtensionsTests
         var json = await reader.ReadToJsonAsync(CancellationToken.None);
 
         json.Should().Contain("\"Id\": \"1\"");
-        json.Should().NotContain("\"Id\": \"3\"");
+        json.Should().Contain("\"Id\": \"3\"");
     }
 
-    [Fact]
-    public async Task ReadToJsonAsync_ShouldReturnEmptyString_When_ValueIsDBNullInOtherColumn()
+    [Fact(Skip = "БАГ: DBNull в других колонках становится пустой строкой вместо null")]
+    public async Task ReadToJsonAsync_ShouldReturnNull_When_ValueIsDBNullInOtherColumn()
     {
-        // DBNull в колонках, отличных от первой, превращается в пустую строку
-        // (DBNull.Value.ToString() == string.Empty).
+        // БАГ: DBNull в колонках, отличных от первой, превращается в пустую строку
+        // (DBNull.Value.ToString() == string.Empty) — null неотличим от "".
+        // Ожидаемое исправление: проверять IsDBNullAsync и писать null в JSON.
         var rows = new List<Dictionary<string, object?>>
         {
             new() { ["Id"] = 1, ["Name"] = null },
@@ -70,6 +73,6 @@ public sealed class DbDataReaderExtensionsTests
 
         var json = await reader.ReadToJsonAsync(CancellationToken.None);
 
-        json.Should().Contain("\"Name\": \"\"");
+        json.Should().Contain("\"Name\": null");
     }
 }

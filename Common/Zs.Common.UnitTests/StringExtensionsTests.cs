@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 using Zs.Common.Extensions;
@@ -216,16 +217,25 @@ public sealed class StringExtensionsTests
     }
 
     [Theory]
-    // БАГ: используется класс \p{Cs} (суррогаты), а не эмодзи.
-    // Эмодзи вне BMP кодируется суррогатной парой, поэтому каждый эмодзи
-    // заменяется на ДВА "[x]" — по одному на суррогат.
-    [InlineData("a😀b", "a[x][x]b")]
-    [InlineData("😀", "[x][x]")]
     [InlineData("plain", "plain")]
     [InlineData(null, null)]
-    public void ReplaceEmojiWithX_ShouldReplace_SurrogatesWithX(string? sourceString, string? expectedValue)
+    public void ReplaceEmojiWithX_ShouldNotChangeString_When_NoEmoji(string? sourceString, string? expectedValue)
     {
         var result = sourceString!.ReplaceEmojiWithX();
+
+        result.Should().Be(expectedValue);
+    }
+
+    [Theory(Skip = "БАГ: каждый эмодзи заменяется на ДВА \"[x]\" вместо одного")]
+    [InlineData("a😀b", "a[x]b")]
+    [InlineData("😀", "[x]")]
+    public void ReplaceEmojiWithX_ShouldReplaceEachEmoji_WithSingleX(string sourceString, string expectedValue)
+    {
+        // БАГ: используется класс \p{Cs} (суррогаты), а не эмодзи. Эмодзи вне BMP
+        // кодируется суррогатной парой, поэтому каждый эмодзи заменяется на два "[x]".
+        // Ожидаемое исправление: заменять суррогатную пару целиком на один "[x]"
+        // (Regex.Replace по паре суррогатов или \p{Emodji}-альтернатива).
+        var result = sourceString.ReplaceEmojiWithX();
 
         result.Should().Be(expectedValue);
     }
@@ -267,10 +277,12 @@ public sealed class StringExtensionsTests
     }
 
     [Fact]
-    public void NormalizeJsonString_ShouldThrow_When_JsonIsInvalid()
+    public void NormalizeJsonString_ShouldThrowJsonException_When_JsonIsInvalid()
     {
         var act = () => "not a json".NormalizeJsonString();
 
-        act.Should().Throw<Exception>();
+        // Точный тип вместо Throw<Exception> — иначе утверждение пропустит любое
+        // внутреннее исключение (NRE, IndexOutOfRange и т.п.).
+        act.Should().Throw<JsonException>();
     }
 }
