@@ -17,7 +17,7 @@
 
 - → Bot: Bot.Telegram, Bot.Vk, Bot.Data.PostgreSQL (Home.Bot).
 - → Parsers: Zs.Parser.EspMeteo (WebApi, Hangfire).
-- → Vk: Zs.VkActivity.WebApi.Client — единственная межгрупповая связь, но клиент пуст (без кода).
+- → Vk: Zs.VkActivity.WebApi.Client — единственная межгрупповая связь; VkUsers-фича использует сгенерированные NSwag-клиенты `IActivityLogClient`/`IUsersClient`.
 
 ## Тесты
 

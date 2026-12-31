@@ -33,7 +33,7 @@ Bot.Data.SQLite ────┘                                              │
    └────────────────────────────────────────────────────────────────┘   │
                                                                         │
 Parsers/Zs.Parser.EspMeteo ◄── Home.WebApi, Home.Jobs.Hangfire        │
-Vk/Zs.VkActivity.WebApi.Client ──► Home.Application (единственная межгрупповая связь Home↔Vk, клиент пуст)
+Vk/Zs.VkActivity.WebApi.Client ──► Home.Application (единственная межгрупповая связь Home↔Vk)
 VideoStreaming (все 3 проекта) ──► только Zs.Common
 ```
 

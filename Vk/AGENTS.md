@@ -8,7 +8,7 @@
 - **Zs.VkActivity.Common** (→ VkActivity.Data) — `UserManager`, `VkIntegration` (VK API v5.199, AccessToken, интервалы опроса активности 30 сек).
 - **Zs.VkActivity.Worker** (→ Common.Services + Common + Data) — периодический сбор активности; `Hosting.WindowsServices` — умеет работать как служба Windows. Плюс ConnectionAnalyzer (пинг yandex/vk/google).
 - **Zs.VkActivity.WebApi** (→ Common.Data.Postgres + Common.Services + Common + Data) — REST: ActivityLog, HealthCheck, ListUsers, Settings, Users; NSwag + Swashbuckle. Порт **6011**.
-- **Zs.VkActivity.WebApi.Client** — пустой клиент-заглушка (без ссылок). ⚠️ На него ссылается Home.Application — связь Home↔Vk формально есть, но кода в клиенте нет.
+- **Zs.VkActivity.WebApi.Client** — клиент, сгенерированный NSwag из OpenAPI WebApi (`ClientWebApi.cs`, namespace `Zs.VkActivity.WebApi`: `IActivityLogClient`/`IUsersClient` + DTO). ⚠️ Используется Home.Application (Features/VkUsers); таргет перегенерации в csproj отсутствует — клиент обновляется вручную через `client.nswag` + `open_api_spec.json`.
 
 ## Связи
 
@@ -28,6 +28,8 @@ Home.Application → Zs.VkActivity.WebApi.Client (единственная ме�
 - `Zs.VkActivity.Worker.IntegrationTests` (14, из них 1 явный Skip) — TestBase: guard'ы `InfrastructureAvailable` (PostgreSQL из appsettings.json, порт 5632) и `VkAvailable` (пустой AccessToken).
 - `Zs.VkActivity.WebApi.IntegrationTests` (15) — TestServer-хост с реальными контроллерами/маршрутами/[ServiceFilter(ApiExceptionFilter)]/прод-JSON-опциями (camelCase + JsonStringEnumConverter); `IActivityAnalyzer`/`IUserManager` — моки. Program.cs намеренно не используется (поднимает реальный Npgsql с EnsureCreated-циклом).
 
+InternalsVisibleTo в Program.cs Worker/WebApi и в StubFactory тест-проектов исправлены на реальные имена сборок (`Zs.VkActivity.*`).
+
 Известные баги/особенности, зафиксированные тестами (боевой код не менялся):
 
 - `ActivityAnalyzer.GetTimeOnPlatforms` использует `TimeSpan.Seconds` (0..59) вместо `TotalSeconds` — активность ≥ 1 часа теряется в `ActivitySec` (влияет на сортировку в `GetUsersWithActivityAsync`).
@@ -41,8 +43,6 @@ Home.Application → Zs.VkActivity.WebApi.Client (единственная ме�
 - `User.Equals` сравнивает Id + FirstName + LastName + RawData (не даты/Status).
 - `GetUsersWithActivityAsync` при падении `GetUsersAsync` возвращает его fault (`GetUsersError`); собственный `GetUsersWithActivityError` — только при падении следующих вызовов репозиториев.
 - `VkIntegration` sealed с внутренним HttpClient — мокируется только валидация аргументов.
-- `WebApi.Client/ClientWebApi.cs` — сгенерированный NSwag код, не тестируется.
-- Расхождения InternalsVisibleTo: Program.cs Worker указывает "Worker.UnitTests" (имя сборки `Zs.VkActivity.Worker.UnitTests` — не совпадает), WebApi — "Api.UnitTests"/"Api.IntegrationTests" (не совпадают); в `WebApi.UnitTests/Data/StubFactory.cs` — `[assembly: InternalsVisibleTo("Worker.IntegrationTests")]`.
 
 ## Деплой
 
