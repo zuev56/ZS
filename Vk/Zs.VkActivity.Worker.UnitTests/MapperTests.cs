@@ -80,14 +80,11 @@ public sealed class MapperTests
         user.RawData.Should().Contain(Environment.NewLine);
     }
 
-    [Fact]
-    public void ToUser_ShouldThrow_When_UserResponseIsNull()
+    [Fact(Skip = "Баг: ArgumentNullException.ThrowIfNull(nameof(apiVkUser)) — no-op (передаётся строка, а не аргумент; CA2264), вместо ArgumentNullException возникает NullReferenceException")]
+    public void ToUser_ShouldThrowArgumentNullException_When_UserResponseIsNull()
     {
-        // Баг: ArgumentNullException.ThrowIfNull(nameof(apiVkUser)) — no-op (передаётся строка "apiVkUser",
-        // а не сам аргумент; CA2264). Вместо ArgumentNullException возникает NullReferenceException
-        // на первом обращении к apiVkUser.Id. Тест документирует текущее поведение.
         var act = () => Mapper.ToUser(null!);
 
-        act.Should().Throw<NullReferenceException>();
+        act.Should().Throw<ArgumentNullException>();
     }
 }

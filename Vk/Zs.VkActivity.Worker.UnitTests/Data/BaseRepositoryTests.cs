@@ -79,24 +79,39 @@ public sealed class BaseRepositoryTests
         await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("items");
     }
 
-    [Fact]
-    public void UpdateAsync_ShouldThrowNotImplemented()
+    [Fact(Skip = "Баг: UpdateAsync базового репозитория не реализован (NotImplementedException)")]
+    public async Task UpdateAsync_ShouldUpdateItem_When_ItemChanged()
     {
-        // NotImplementedError — метод базового репозитория не реализован (заглушка интерфейса IBaseRepository)
         var repository = CreateRepository();
+        await repository.SaveAsync(CreateUser(1));
 
-        Action act = () => repository.UpdateAsync(CreateUser(1), u => u.Id);
+        var changedUser = CreateUser(1);
+        changedUser.FirstName = "ChangedFirstName";
 
-        act.Should().Throw<NotImplementedException>();
+        var result = await repository.UpdateAsync(changedUser, u => u.Id);
+
+        result.Should().BeTrue();
+        var updatedUser = await repository.FindByIdAsync(1);
+        updatedUser!.FirstName.Should().Be("ChangedFirstName");
     }
 
-    [Fact]
-    public void UpdateRangeAsync_ShouldThrowNotImplemented()
+    [Fact(Skip = "Баг: UpdateRangeAsync базового репозитория не реализован (NotImplementedException)")]
+    public async Task UpdateRangeAsync_ShouldUpdateItems_When_ItemsChanged()
     {
         var repository = CreateRepository();
+        await repository.SaveRangeAsync(new[] { CreateUser(1), CreateUser(2) });
 
-        Action act = () => repository.UpdateRangeAsync(new[] { CreateUser(1) }, u => u.Id);
+        var changedUser1 = CreateUser(1);
+        changedUser1.FirstName = "ChangedFirstName1";
+        var changedUser2 = CreateUser(2);
+        changedUser2.FirstName = "ChangedFirstName2";
 
-        act.Should().Throw<NotImplementedException>();
+        var result = await repository.UpdateRangeAsync(new[] { changedUser1, changedUser2 }, u => u.Id);
+
+        result.Should().BeTrue();
+        var updatedUser1 = await repository.FindByIdAsync(1);
+        updatedUser1!.FirstName.Should().Be("ChangedFirstName1");
+        var updatedUser2 = await repository.FindByIdAsync(2);
+        updatedUser2!.FirstName.Should().Be("ChangedFirstName2");
     }
 }

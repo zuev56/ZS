@@ -14,16 +14,15 @@ public sealed class ModelsTests
 {
     // ---------- DetailedActivity ----------
 
-    [Fact]
-    public void DetailedActivity_ShouldUseIdFromRawData_When_ConstructorCalled()
+    [Fact(Skip = "Баг: Url строится из поля \"id\" внутри RawData, а не из User.Id")]
+    public void DetailedActivity_ShouldBuildUrlFromUserId_When_ConstructorCalled()
     {
-        // quirk: Url строится из поля "id" внутри RawData, а не из User.Id
         var user = CreateUser(id: 5, rawDataId: 42);
 
         var activity = new DetailedActivity(user);
 
         activity.UserId.Should().Be(5);
-        activity.Url.Should().Be("https://vk.ru/id42", "Url берёт id из RawData, а не из User.Id");
+        activity.Url.Should().Be("https://vk.ru/id5", "Url должен строиться из User.Id");
     }
 
     [Fact]

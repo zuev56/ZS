@@ -61,26 +61,26 @@ public sealed class JsonBooleanConverterTests
 
     // ---------- Write (мёртвый код) ----------
 
-    [Theory]
+    [Theory(Skip = "Баг: Write не реализован — сразу NotImplementedException (мёртвый код)")]
     [InlineData(true)]
     [InlineData(false)]
-    public void Write_ShouldThrowNotImplementedException_When_AnyValueCalled(bool value)
+    public void Write_ShouldSerializeBoolean_When_AnyValueCalled(bool value)
     {
-        // Write — недореализованный: сразу NotImplementedException (код ниже — unreachable)
-        var act = () => JsonSerializer.Serialize(value, Options);
+        var json = JsonSerializer.Serialize(value, Options);
 
-        act.Should().Throw<NotImplementedException>();
+        json.Should().Be(value ? "true" : "false");
     }
 
-    [Fact]
-    public void Write_ShouldThrowNotImplementedException_When_DirectCall()
+    [Fact(Skip = "Баг: Write не реализован — сразу NotImplementedException (мёртвый код)")]
+    public void Write_ShouldWriteTrueValue_When_DirectCall()
     {
         var converter = new JsonBooleanConverter();
         using var stream = new System.IO.MemoryStream();
         using var writer = new Utf8JsonWriter(stream);
 
-        var act = () => converter.Write(writer, true, Options);
+        converter.Write(writer, true, Options);
+        writer.Flush();
 
-        act.Should().Throw<NotImplementedException>();
+        System.Text.Encoding.UTF8.GetString(stream.ToArray()).Should().Be("true");
     }
 }

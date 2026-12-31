@@ -371,6 +371,30 @@ public sealed class ActivityAnalyzerTests
         result.Value[0].ActivitySec.Should().Be(1);
     }
 
+    [Fact(Skip = "Баг: GetTimeOnPlatforms использует TimeSpan.Seconds (0..59) вместо TotalSeconds — активность ≥ 1 часа теряется в ActivitySec")]
+    public async Task GetUsersWithActivityAsync_ShouldCountFullSeconds_When_SessionLongerThanMinute()
+    {
+        // Сессия 90 минут (5400 секунд): ActivitySec должен содержать полные 5400,
+        // а не остаток 5400 % 60 = 0 (quirk .Seconds вместо .TotalSeconds)
+        var (analyzer, usersRepo) = CreateAnalyzerWithUsersRepo();
+        var toDatePast = DateTime.UtcNow.AddHours(-2);
+        var onlineAt = toDatePast.AddMinutes(-90);
+        SetupFindAllAsync(usersRepo, new List<User> { CreateUser(UserId, "Ivan", "Ivanov") });
+        _activityLogRepo.Setup(m => m.FindAllByIdsInDateRangeAsync(It.IsAny<int[]>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ActivityLogItem>
+            {
+                CreateItem(UserId, onlineAt, isOnline: true, Platform.AndroidApp)
+            });
+        _activityLogRepo.Setup(m => m.FindLastUsersActivityAsync(It.IsAny<int[]>()))
+            .ReturnsAsync(new List<ActivityLogItem>());
+
+        var result = await analyzer.GetUsersWithActivityAsync(toDatePast.AddHours(-2), toDatePast, filterText: null);
+
+        result.Successful.Should().BeTrue();
+        result.Value.Should().ContainSingle();
+        result.Value[0].ActivitySec.Should().Be(5400);
+    }
+
     [Fact]
     public async Task GetUsersWithActivityAsync_ShouldUseNowAsClosingInterval_When_ToDateIsInFuture()
     {

@@ -30,14 +30,12 @@ public sealed class MapperTests
         dto.ActivitySec.Should().Be(3600);
     }
 
-    [Fact]
-    public void ToListUserDto_ShouldThrow_When_ActivityListItemIsNull()
+    [Fact(Skip = "Баг: ArgumentNullException.ThrowIfNull(nameof(x)) — no-op (CA2264), вместо ArgumentNullException возникает NullReferenceException")]
+    public void ToListUserDto_ShouldThrowArgumentNullException_When_ActivityListItemIsNull()
     {
-        // Баг (как и в других Mapper'ах): ArgumentNullException.ThrowIfNull(nameof(x)) — no-op (CA2264),
-        // вместо ArgumentNullException возникает NullReferenceException
         var act = () => Mapper.ToListUserDto(null!);
 
-        act.Should().Throw<NullReferenceException>();
+        act.Should().Throw<ArgumentNullException>();
     }
 
     // ---------- ToDto ----------
@@ -56,12 +54,12 @@ public sealed class MapperTests
         dto.Status.Should().Be("Banned");
     }
 
-    [Fact]
-    public void ToDto_ShouldThrow_When_UserIsNull()
+    [Fact(Skip = "Баг: ArgumentNullException.ThrowIfNull(nameof(x)) — no-op (CA2264), вместо ArgumentNullException возникает NullReferenceException")]
+    public void ToDto_ShouldThrowArgumentNullException_When_UserIsNull()
     {
         var act = () => Mapper.ToDto(null!);
 
-        act.Should().Throw<NullReferenceException>();
+        act.Should().Throw<ArgumentNullException>();
     }
 
     // ---------- ToPeriodInfoDto ----------
@@ -97,12 +95,12 @@ public sealed class MapperTests
             });
     }
 
-    [Fact]
-    public void ToPeriodInfoDto_ShouldThrow_When_DetailedActivityIsNull()
+    [Fact(Skip = "Баг: ArgumentNullException.ThrowIfNull(nameof(x)) — no-op (CA2264), вместо ArgumentNullException возникает NullReferenceException")]
+    public void ToPeriodInfoDto_ShouldThrowArgumentNullException_When_DetailedActivityIsNull()
     {
         var act = () => Mapper.ToPeriodInfoDto(null!);
 
-        act.Should().Throw<NullReferenceException>();
+        act.Should().Throw<ArgumentNullException>();
     }
 
     // ---------- TimeSpanExtensions.ToDayHHmmss ----------

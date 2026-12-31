@@ -9,8 +9,8 @@ namespace Zs.VkActivity.WebApi.UnitTests;
 
 /// <summary>
 /// Unit-тесты <see cref="HealthCheckController"/>.
-/// ВНИМАНИЕ: ветка GET (реальная проверка БД через DbInfoService.GetInfoAsync) НЕ покрыта —
-/// требует работающего PostgreSQL и не является юнит-тестом. Покрыт только ветка HEAD.
+/// ВНИМАНИЕ: ветка GET (реальная проверка БД через DbInfoService.GetInfoAsync) покрыта только skipped-тестом —
+/// требует работающего PostgreSQL. Полноценно покрыта ветка HEAD.
 /// </summary>
 public sealed class HealthCheckControllerTests
 {
@@ -26,6 +26,20 @@ public sealed class HealthCheckControllerTests
         var result = await controller.GetHealthInfo();
 
         result.Should().BeOfType<OkResult>();
+    }
+
+    [Fact(Skip = "Требует реальный PostgreSQL: GET-ветка вызывает DbInfoService.GetInfoAsync (реальная проверка БД)")]
+    public async Task GetHealthInfo_ShouldReturnOkWithHealthStatus_When_RequestIsGet()
+    {
+        var controller = CreateController();
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { Request = { Method = "GET" } }
+        };
+
+        var result = await controller.GetHealthInfo();
+
+        result.Should().BeOfType<OkObjectResult>();
     }
 
     private static HealthCheckController CreateController()
