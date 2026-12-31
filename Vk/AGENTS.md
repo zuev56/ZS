@@ -20,8 +20,10 @@ Home.Application → Zs.VkActivity.WebApi.Client (единственная ме�
 
 Юнит-проекты (без внешних сервисов, `dotnet test Vk/<Проект>` — зелёные):
 
-- `Zs.VkActivity.Worker.UnitTests` (72) — ActivityLogger, UserManager (InMemory + Moq), Mapper, VkIntegration (валидация аргументов); тесты Common/Data лежат здесь же (`Data/`): User, UsersRepository, ActivityLogItemsRepository, BaseRepository, VkActivityContextFactory.
-- `Zs.VkActivity.WebApi.UnitTests` (103) — ActivityAnalyzer (Moq, не InMemory: `FindLastUsersActivityAsync` — сырой SQL `WITH RECURSIVE`), Mapper, модели, JsonBooleanConverter, ApiExceptionFilter, все 5 контроллеров (прямая инициализация с моками).
+- `Zs.VkActivity.Worker.UnitTests` (72, из них 3 Skip) — ActivityLogger, UserManager (InMemory + Moq), Mapper, VkIntegration (валидация аргументов); тесты Common/Data лежат здесь же (`Data/`): User, UsersRepository, ActivityLogItemsRepository, BaseRepository, VkActivityContextFactory.
+- `Zs.VkActivity.WebApi.UnitTests` (104, из них 8 Skip) — ActivityAnalyzer (Moq, не InMemory: `FindLastUsersActivityAsync` — сырой SQL `WITH RECURSIVE`), Mapper, модели, JsonBooleanConverter, ApiExceptionFilter, все 5 контроллеров (прямая инициализация с моками).
+
+Конвенция skipped-тестов: тесты, документирующие известные баги, помечаются `[Fact(Skip = "Баг: ...")]` (или `[Theory(Skip = ...)]`) и содержат assertion на ПРАВИЛЬНОЕ (ожидаемое) поведение — баги видны в тест-отчёте как skipped с причиной, а при исправлении боевого кода достаточно снять Skip и тест должен позеленеть. Тесты, где баг попутен легитимной логике (сортировка/онлайн/closing в ActivityAnalyzer, FaultException-механизм контроллеров, User.Equals, проброс fault), остаются зелёными characterization-тестами с комментариями.
 
 Интеграционные проекты (без PostgreSQL/VK-токена проходят с ранним выходом — динамического Skip в xUnit 2.x нет):
 
