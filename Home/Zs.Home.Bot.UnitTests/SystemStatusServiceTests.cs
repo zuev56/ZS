@@ -150,7 +150,9 @@ public sealed class SystemStatusServiceTests
         result.Should().Be("s1.Temperature: 20 °C");
     }
 
-    [Fact]
+    [Fact(Skip = "Баг: в GetPingStatusAsync используется Time.Milliseconds вместо TotalMilliseconds " +
+                 "(1005 мс → «5 ms») и остаётся висячий пробел при Time == null. Тест проверяет " +
+                 "корректное поведение и позеленеет после исправления формата.")]
     public async Task GetPingStatusAsync_ShouldFormatTargetNameStatusAndTime_When_ResultsReceived()
     {
         // arrange
@@ -167,10 +169,10 @@ public sealed class SystemStatusServiceTests
         // act
         var result = await service.GetPingStatusAsync();
 
-        // assert — особенность 1: Time.Milliseconds (остаток от 1000), а не TotalMilliseconds;
-        // особенность 2: при Time == null в конце строки остаётся висячий пробел
+        // assert — корректное поведение: полное время в миллисекундах (1005, а не остаток 5)
+        // и без висячего пробела при Time == null
         var line = Environment.NewLine;
-        result.Should().Be($"Роутер: Success (5 ms){line}pi5.local: TimedOut ");
+        result.Should().Be($"Роутер: Success (1005 ms){line}pi5.local: TimedOut");
     }
 
     [Fact]

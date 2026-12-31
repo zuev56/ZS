@@ -95,14 +95,12 @@ public sealed class UserWatcherTests
         result.Should().BeEmpty("пустой список id не даёт записей");
     }
 
-    [Fact]
-    public async Task GetUsersWithInactiveTimeAsync_ShouldThrowNullReference_When_UsersClientReturnsNull()
+    [Fact(Skip = "Баг: GetUserAsync всегда возвращает новый User (проверка «userTask.Result != null» — " +
+                 "мёртвый код), а при null от IUsersClient возникает NullReferenceException при userDto.Id. " +
+                 "Тест проверяет корректное поведение (пропуск null-пользователя) и позеленеет после " +
+                 "исправления GetUserAsync.")]
+    public async Task GetUsersWithInactiveTimeAsync_ShouldSkipNullUser_When_UsersClientReturnsNull()
     {
-        // Известная особенность кода (баг-пометка): в GetUsersWithInactiveTimeAsync есть проверка
-        // «userTask.Result != null», но приватный GetUserAsync ВСЕГДА возвращает новый User
-        // (никогда не null), а при null от IUsersClient происходит NullReferenceException
-        // при обращении к userDto.Id. Ветка «пропуск null-пользователя» — мёртвый код.
-        // Тест фиксирует фактическое поведение; код не менялся (решение по задаче 021).
         // arrange
         var activityLog = new Mock<IActivityLogClient>();
         activityLog.Setup(c => c.GetLastVisitDateAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -112,8 +110,10 @@ public sealed class UserWatcherTests
             .Returns((Task<UserDto>)null!);
         var watcher = CreateWatcher(activityLog, users);
 
-        // act + assert
-        await watcher.Invoking(w => w.GetUsersWithInactiveTimeAsync(new[] { 1 }, CancellationToken.None))
-            .Should().ThrowAsync<NullReferenceException>();
+        // act
+        var result = await watcher.GetUsersWithInactiveTimeAsync(new[] { 1 }, CancellationToken.None);
+
+        // assert — корректное поведение: null-пользователь пропускается, словарь пуст
+        result.Should().BeEmpty();
     }
 }

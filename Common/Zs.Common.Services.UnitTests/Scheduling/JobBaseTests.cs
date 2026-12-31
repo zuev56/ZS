@@ -96,12 +96,14 @@ public sealed class JobBaseTests
         job.ReentrantCallSkipped.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ShouldResetState_BeforeOperationCompletes()
+    [Fact(Skip = "БАГ: IsRunning сбрасывается до завершения асинхронной операции")]
+    public async Task ExecuteAsync_ShouldKeepRunning_WhileOperationInProgress()
     {
-        // ОСОБЕННОСТЬ: состояние задачи обновляется в finally-блоке до завершения
-        // асинхронной операции — IsRunning уже false, Counter уже увеличен,
-        // хотя AfterExecution всё ещё выполняется.
+        // БАГ: finally-блок сбрасывает IsRunning/увеличивает Counter сразу после
+        // возврата AfterExecution(), не дожидаясь её завершения — Scheduler может
+        // запустить задачу повторно, пока она ещё выполняется.
+        // Ожидаемое исправление: сбрасывать состояние после завершения задачи,
+        // а не до (await/продолжение в finally).
         var job = new TestJob(TimeSpan.FromSeconds(1))
         {
             Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
@@ -109,34 +111,33 @@ public sealed class JobBaseTests
 
         var call = job.ExecuteAsync();
         job.AfterExecutionCount.Should().Be(1); // операция началась
-        job.IsRunning.Should().BeFalse();
-        job.Counter.Should().Be(1);
-        job.LastRunUtcDate.Should().NotBeNull();
+
+        // Пока операция выполняется, задача обязана считаться запущенной:
+        job.IsRunning.Should().BeTrue();
 
         job.Gate.SetResult();
         await call;
 
         job.IsRunning.Should().BeFalse();
+        job.Counter.Should().Be(1);
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ShouldThrow_When_PeriodIsZero()
+    [Fact(Skip = "БАГ: при Period = Zero залипает IsRunning, ArgumentOutOfRangeException замещает ArgumentException")]
+    public async Task ExecuteAsync_ShouldThrowArgumentException_When_PeriodIsZero()
     {
-        // БАГ: ветка Period == default выставляет NextRunUtcDate = LastRunUtcDate = DateTime.MaxValue
-        // и Period = TimeSpan.MaxValue, затем бросает ArgumentException.
-        // Но finally-блок перезаписывает LastRunUtcDate текущим временем и
-        // пытается вычислить NextRunUtcDate = utcNow + TimeSpan.MaxValue — переполнение DateTime,
-        // итоговое ArgumentOutOfRangeException замещает исходное ArgumentException,
-        // счётчик не увеличивается, а IsRunning навсегда остаётся Running.
+        // БАГ: ветка Period == default бросает ArgumentException, но finally-блок
+        // пытается вычислить utcNow + TimeSpan.MaxValue — переполнение DateTime,
+        // итоговое ArgumentOutOfRangeException замещает исходное, счётчик не
+        // увеличивается, а IsRunning навсегда остаётся true (залипшее состояние).
+        // Ожидаемое исправление: валидировать Period ДО изменения состояния
+        // (throw ArgumentException c ParamName) и не трогать finally-логику.
         var job = new TestJob(TimeSpan.Zero);
 
         var act = () => job.ExecuteAsync();
 
-        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
-        job.LastRunUtcDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
-        job.NextRunUtcDate.Should().Be(DateTime.MaxValue);
+        await act.Should().ThrowExactlyAsync<ArgumentException>();
+        job.IsRunning.Should().BeFalse();
         job.Counter.Should().Be(0);
-        job.IsRunning.Should().BeTrue();
     }
 
     [Fact]

@@ -166,20 +166,19 @@ public sealed class NotifierTests
         sentText.Should().EndWith("...");
     }
 
-    [Fact]
-    public async Task ForceNotifyAsync_ShouldReturnCompletedTask_When_SendIsAsync()
+    [Fact(Skip = "Баг: ForceNotifyAsync не ждёт SendMessageAsync (fire-and-forget), исключения отправки " +
+                 "ненаблюдаемы. Тест проверяет корректное поведение и позеленеет после добавления await.")]
+    public async Task ForceNotifyAsync_ShouldPropagateException_When_SendFails()
     {
-        // arrange — особенность: SendMessageAsync не ожидается (fire-and-forget),
-        // ForceNotifyAsync возвращает Task.CompletedTask
+        // arrange — SendMessageAsync возвращает faulted-задачу (без синхронного throwing,
+        // чтобы fire-and-forget-вызов не «поймал» исключение случайно)
         var botClientMock = new Mock<IBotClient>();
         botClientMock.Setup(c => c.SendMessageAsync(It.IsAny<string>(), It.IsAny<long>()))
-            .Returns(Task.FromResult(new Message()));
+            .Returns(Task.FromException<Message>(new InvalidOperationException("бот недоступен")));
         var notifier = Notifier(botClientMock, 0, 23, 11);
 
-        // act
-        var task = notifier.ForceNotifyAsync("текст");
-
-        // assert
-        task.IsCompleted.Should().BeTrue();
+        // act + assert — корректное поведение: исключение отправки пробрасывается вызывающему
+        await ((Func<Task>)(() => notifier.ForceNotifyAsync("текст")))
+            .Should().ThrowAsync<InvalidOperationException>();
     }
 }

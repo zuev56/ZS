@@ -32,11 +32,23 @@ Unit-тест-проекты (xunit 2.9.3 + Moq 4.21.0 + FluentAssertions 8.12.1
 `InternalsVisibleTo` на соответствующий тест-проект (internal sealed классы бота не мокаются —
 реальные экземпляры с мок-зависимостями).
 
-Известные баги/особенности, зафиксированные тестами (код не менялся):
-недостижимый `DeviationType.LoLo` в EspMeteoAnalysisResult; fire-and-forget в
-Notifier.ForceNotifyAsync; `Time.Milliseconds` вместо `TotalMilliseconds` и висячий пробел
-в GetPingStatusAsync; null-пороги `Round(null) → 0.0` в AnalogParameter; Mapper требует
-заполненную навигацию `Source.Place`.
+Известные баги (код не менялся). Тесты, проверяющие корректное поведение после исправления,
+помечены `[Fact(Skip = ...)]` (6 шт.) — после правки бага они позеленеют:
+
+- недостижимый `DeviationType.LoLo` в EspMeteoAnalysisResult (ветка Lo проверяется раньше LoLo);
+- fire-and-forget в Notifier.ForceNotifyAsync (SendMessageAsync не ожидается, исключения ненаблюдаемы);
+- мёртвая null-проверка в UserWatcher.GetUserAsync (NRE при null от IUsersClient; ветка
+  «пропуск null-пользователя» недостижима);
+- `Time.Milliseconds` вместо `TotalMilliseconds` и висячий пробел при `Time == null`
+  в GetPingStatusAsync;
+- `Round(null) → 0.0` в AnalogParameter (null-порог становится 0 → ложный DangerHiHi);
+- висячий пробел в LogEntry.ToString при AdditionalData == null.
+
+Особенности (тесты фиксируют фактическое поведение; корректное поведение неочевидно —
+нужно решение владельца): Mapper требует заполненную навигацию `Source.Place`; SeqLogAnalyzer
+теряет MessagePattern на диагностических токенах и ветка RawText почти недостижима;
+PreviousValue бросает ArgumentOutOfRangeException при < 2 записях; GetFullStatus глотает
+ошибки клиентов (Console.WriteLine) и помечает секцию «ERROR!».
 
 ## Деплой
 

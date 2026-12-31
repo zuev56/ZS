@@ -29,15 +29,17 @@ public sealed class EnumerableExtensionsTests
         randomValue.Should().Be("only");
     }
 
-    [Fact]
-    public void GetRandomValue_ShouldThrow_When_CollectionIsEmpty()
+    [Fact(Skip = "БАГ: на пустой коллекции IndexOutOfRangeException вместо InvalidOperationException")]
+    public void GetRandomValue_ShouldThrowInvalidOperationException_When_CollectionIsEmpty()
     {
+        // БАГ: на пустой коллекции Random.Shared.Next(0, 0) не бросает, а array[0]
+        // даёт внутреннее IndexOutOfRangeException — просачивание внутренней реализации.
+        // Ожидаемое исправление: throw new InvalidOperationException("Sequence contains no elements")
+        // при пустой коллекции.
         var items = Enumerable.Empty<int>();
 
         var act = () => items.GetRandomValue();
 
-        // Random.Shared.Next(0, 0) бросает ArgumentOutOfRangeException,
-        // но на пустом массиве раньше срабатывает array[randomIndex] — IndexOutOfRangeException.
-        act.Should().Throw<IndexOutOfRangeException>();
+        act.Should().Throw<InvalidOperationException>();
     }
 }

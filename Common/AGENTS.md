@@ -23,7 +23,9 @@
 - Приватные члены `Zs.Common.Services` тестируются через рефлексию: `InternalsVisibleTo("UnitTests")` в csproj не совпадает с именем сборки тестов (`Zs.Common.Services.UnitTests`).
 - FluentAssertions 8: для единственного элемента использовать `.Which`, не `.Subject`.
 
-## Известные баги и особенности (зафиксированы в тестах, код библиотек не менялся)
+## Известные баги и особенности (код библиотек не менялся)
+
+Политика подсветки багов: тесты на баги утверждают КОРРЕКТНОЕ поведение и помечены `[Fact/Theory(Skip = "БАГ: ...")]` с комментарием «Ожидаемое исправление». После исправления бага достаточно снять Skip — тест позеленеет. Активные (не пропущенные) тесты описывают только корректное поведение или осознанные особенности API (опечатка `"occured"`, `SplitIntoParts("")` → `[""]`, отсутствие таймаута у `ShellLauncher`, `GetAppliedConfigurationFileNames` возвращает имена).
 
 ### Zs.Common
 
@@ -40,6 +42,7 @@
 
 - `ConnectionAnalyzer`: `Stop()` до `Start()` → `NullReferenceException` (поле `_timer` инициализируется только в `Start()`); конструктор бросает `ArgumentException` **без** `ParamName`; `GetClearHostAddress` для адреса с протоколом сохраняет порт/путь (отбрасывание порта срабатывает только если `"://"` отсутствует).
 - `JobBase.ExecuteAsync` — **синхронный** метод: finally-блок сбрасывает `IsRunning` и увеличивает `Counter` сразу после возврата `AfterExecution()`, не дожидаясь её завершения. Защита от повторного входа срабатывает только при синхронном реентери изнутри `AfterExecution()`.
+- `JobBase.ExecuteAsync` при холостом шаге (`_idleStepsCount > 0`) делает ранний `return`, но finally-блок всё равно выполняется: `Counter` инкрементируется и `LastRunUtcDate` обновляется, хотя тело задачи не выполнялось.
 - `JobBase` при `Period = Zero`: `NextRunUtcDate = LastRunUtcDate = DateTime.MaxValue`, `Period = TimeSpan.MaxValue`, бросается `ArgumentException`; но finally-блок переполняет `DateTime` → итоговое `ArgumentOutOfRangeException` замещает исходное, `IsRunning` навсегда остаётся `true`, `Counter = 0`.
 - `ProgramJob` не перехватывает исключения метода — они всплывают из `ExecuteAsync` (в отличие от `SqlJob`, который возвращает `Fail` с кодом `SqlJobExecutionError`).
 - `ShellLauncher.RunAsync`: таймаута нет; порядок проверок — отмена → `File.Exists(shell)` → пустая команда; stderr → `Fail` с кодом `Unknown` и текстом, содержащим `ShellPath`/`Arguments`; у `Faults.ShellNotFound` ключ контекста — `"path"`.

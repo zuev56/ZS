@@ -34,9 +34,16 @@ namespace Zs.Common.Services.UnitTests.Scheduler
             job.IdleStepsCount.Should().Be(0);
         }
 
-        [Fact]
+        [Fact(Skip = "БАГ: холостые шаги инкрементируют Counter и выставляют LastRunUtcDate без выполнения задачи")]
         public async Task Scheduler_Should_NotRunJobWithIdleSteps()
         {
+            // БАГ: ранний return на пути холостого шага (_idleStepsCount > 0)
+            // всё равно проходит через finally-блок JobBase.ExecuteAsync —
+            // Counter увеличивается, LastRunUtcDate обновляется, хотя тело
+            // задачи ни разу не выполнялось: потребитель по LastRunUtcDate/Counter
+            // сделает неверный вывод, что задача работала.
+            // Ожидаемое исправление: обновлять Counter/LastRunUtcDate/NextRunUtcDate
+            // только при фактическом выполнении задачи (холостые шаги — не выполнение).
             var period = 100.Milliseconds();
             var job = CreateProgramJob(period);
             job.IdleStepsCount = 10;
@@ -47,8 +54,8 @@ namespace Zs.Common.Services.UnitTests.Scheduler
             await Task.Delay(period * 10);
             scheduler.Stop();
 
-            job.Counter.Should().BeInRange(5, 10);
-            job.LastRunUtcDate.Should().NotBeNull();
+            job.Counter.Should().Be(0);
+            job.LastRunUtcDate.Should().BeNull();
             job.LastResult.Should().BeNull();
             job.IdleStepsCount.Should().BeInRange(0, 5);
         }

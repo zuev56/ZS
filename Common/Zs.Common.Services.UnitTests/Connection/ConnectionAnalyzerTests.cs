@@ -9,15 +9,15 @@ namespace Zs.Common.Services.UnitTests.Connection;
 
 public sealed class ConnectionAnalyzerTests
 {
-    [Fact]
+    [Fact(Skip = "БАГ: ArgumentException бросается без имени параметра (ParamName == null)")]
     public void Ctor_ShouldThrow_When_NoTestHostsPassed()
     {
+        // БАГ: конструктор бросает ArgumentException БЕЗ ParamName — адресат
+        // ошибки виден только из текста сообщения.
+        // Ожидаемое исправление: throw new ArgumentException(message, nameof(testHosts)).
         var act = () => new ConnectionAnalyzer();
 
-        // БАГ/особенность: ArgumentException бросается БЕЗ имени параметра —
-        // ParamName == null, адресат виден только из текста сообщения.
-        act.Should().Throw<ArgumentException>()
-            .WithMessage("*testHosts*");
+        act.Should().Throw<ArgumentException>().WithParameterName("testHosts");
     }
 
     [Fact]
@@ -40,16 +40,17 @@ public sealed class ConnectionAnalyzerTests
         await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("hostAddress");
     }
 
-    [Fact]
-    public void Stop_ShouldThrowNullReferenceException_When_CalledBeforeStart()
+    [Fact(Skip = "БАГ: Stop() до Start() приводит к NullReferenceException")]
+    public void Stop_ShouldNotThrow_When_CalledBeforeStart()
     {
-        // БАГ: поле _timer инициализируется только в Start(),
-        // поэтому Stop() до Start() приводит к NullReferenceException.
+        // БАГ: поле _timer инициализируется только в Start(), поэтому
+        // Stop() до Start() приводит к NullReferenceException.
+        // Ожидаемое исправление: _timer?.Dispose() (безопасный no-op).
         var analyzer = new ConnectionAnalyzer("ya.ru");
 
         var act = () => analyzer.Stop();
 
-        act.Should().Throw<NullReferenceException>();
+        act.Should().NotThrow();
     }
 
     [Theory]
@@ -64,13 +65,16 @@ public sealed class ConnectionAnalyzerTests
         result.Should().Be(expected);
     }
 
-    [Theory]
-    [InlineData("http://host:8080", "host:8080")]
-    [InlineData("https://host/path", "host/path")]
-    public void GetClearHostAddress_ShouldKeepPortAndPath_When_ProtocolSpecified(string input, string expected)
+    [Theory(Skip = "БАГ: для адресов с протоколом порт и путь не отбрасываются")]
+    [InlineData("http://host:8080", "host")]
+    [InlineData("https://host/path", "host")]
+    public void GetClearHostAddress_ShouldRemovePortAndPath_When_ProtocolSpecified(string input, string expected)
     {
-        // БАГ: для адресов с протоколом порт и путь НЕ отбрасываются —
-        // отбрасывание порта срабатывает только если "://" отсутствует.
+        // БАГ: XML-док обещает «адрес без протокола и порта», но отбрасывание
+        // порта срабатывает только если "://" отсутствует, а путь сохраняется
+        // всегда — это ломает Ping (адресу "host:8080"/"host/path" пинговаться нельзя).
+        // Ожидаемое исправление: после отбрасывания протокола всегда отрезать
+        // путь (до первого '/') и порт (до ':').
         var result = InvokeGetClearHostAddress(input);
 
         result.Should().Be(expected);
