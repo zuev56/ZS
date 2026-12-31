@@ -26,8 +26,8 @@ using Zs.VkActivity.WebApi.Abstractions;
 using Zs.VkActivity.WebApi.Services;
 using static Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders;
 
-[assembly: InternalsVisibleTo("Api.UnitTests")]
-[assembly: InternalsVisibleTo("Api.IntegrationTests")]
+[assembly: InternalsVisibleTo("Zs.VkActivity.WebApi.UnitTests")]
+[assembly: InternalsVisibleTo("Zs.VkActivity.WebApi.IntegrationTests")]
 
 var host = Host.CreateDefaultBuilder(args)
     .UseSerilog()

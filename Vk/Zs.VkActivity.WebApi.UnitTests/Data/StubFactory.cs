@@ -9,7 +9,7 @@ using Zs.VkActivity.Common.Models.VkApi;
 using Zs.VkActivity.Common.Services;
 using Zs.VkActivity.Data.Models;
 
-[assembly: InternalsVisibleTo("Worker.IntegrationTests")]
+[assembly: InternalsVisibleTo("Zs.VkActivity.Worker.IntegrationTests")]
 
 namespace Zs.VkActivity.WebApi.UnitTests.Data;
 

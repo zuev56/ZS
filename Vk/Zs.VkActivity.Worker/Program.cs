@@ -21,8 +21,8 @@ using Zs.VkActivity.Data.Repositories;
 using Zs.VkActivity.Worker.Abstractions;
 using Zs.VkActivity.Worker.Services;
 
-[assembly: InternalsVisibleTo("Worker.UnitTests")]
-[assembly: InternalsVisibleTo("Worker.IntegrationTests")]
+[assembly: InternalsVisibleTo("Zs.VkActivity.Worker.UnitTests")]
+[assembly: InternalsVisibleTo("Zs.VkActivity.Worker.IntegrationTests")]
 
 var host = Host.CreateDefaultBuilder(args)
     .UseSerilog()
