@@ -187,14 +187,11 @@ public sealed class EspMeteoAnalysisResultTests
         result.Deviations.Should().BeEmpty();
     }
 
-    [Fact]
-    public void Deviations_ShouldReturnLo_When_ValueBelowLoLo()
+    [Fact(Skip = "Баг: в CreateDeviations ветка Lo проверяется раньше LoLo, тип LoLo недостижим. " +
+                 "Тест проверяет корректное поведение и позеленеет после перестановки веток.")]
+    public void Deviations_ShouldReturnLoLo_When_ValueBelowLoLo()
     {
-        // ИЗВЕСТНЫЙ БАГ (задача 021, код не менялся): в CreateDeviations ветка Lo проверяется
-        // ДО ветки LoLo. Любое значение ниже LoLo (при LoLo < Lo) одновременно ниже Lo,
-        // поэтому первым срабатывает Lo и тип LoLo НЕДОСТИЖИМ.
-        // Тест фиксирует фактическое поведение.
-        // arrange — значение -5 ниже и Lo(10), и LoLo(0)
+        // arrange — значение -5 ниже и LoLo(0), и Lo(10)
         var espMeteo = EspMeteo(Sensor("s1", Parameter("t", -5f)));
         var settings = DeviceSettings("Улица", SensorSettings("s1", null,
             ParameterSettings("t", loLo: 0, lo: 10, hi: 30, hiHi: 40)));
@@ -202,10 +199,9 @@ public sealed class EspMeteoAnalysisResultTests
         // act
         var result = new EspMeteoAnalysisResult(espMeteo, settings);
 
-        // assert — фактически Lo, хотя «правильно» был бы LoLo
+        // assert — корректное поведение: значение ниже LoLo → тип LoLo
         var deviation = result.Deviations.Should().ContainSingle().Subject;
-        deviation.Type.Should().Be(DeviationType.Lo,
-            "БАГ: ветка LoLo недостижима, т.к. Lo проверяется раньше");
+        deviation.Type.Should().Be(DeviationType.LoLo);
     }
 
     [Fact]

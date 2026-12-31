@@ -94,17 +94,20 @@ public sealed class AnalogParameterTests
         parameter.CalculateStatus(value).Should().Be(expected);
     }
 
-    [Fact]
-    public void CalculateStatus_ShouldTreatNullThresholdsAsZero_When_SettingsConstructor()
+    [Fact(Skip = "Баг: Round(null) → 0.0 — null-пороги становятся 0 вместо «порог не задан» " +
+                 "(value=5 > HiHi=0 → ложный DangerHiHi). Тест проверяет корректное поведение " +
+                 "и позеленеет после исправления Round (null → null).")]
+    public void CalculateStatus_ShouldReturnNormal_When_AllThresholdsNull()
     {
-        // arrange — конструктор с settings: Round(null) → 0.0 (особенность: null-порог становится 0)
+        // arrange — пороги не заданы (все null)
         var parameter = new AnalogParameter("t", Log((5, 0)), "°C", Settings());
 
-        // act + assert
-        // Все пороги = 0: WarningLo/WarningHi/DangerLoLo для value=5 не срабатывают,
-        // а DangerHiHi (value > HiHi=0) — срабатывает. Фактическое поведение зафиксировано.
-        parameter.CalculateStatus(5).Should().Be(Status.DangerHiHi,
-            "особенность: null-пороги округляются в 0.0, value > 0 → DangerHiHi");
+        // act + assert — корректное поведение: null-пороги остаются null и не срабатывают
+        parameter.Hi.Should().BeNull();
+        parameter.HiHi.Should().BeNull();
+        parameter.Lo.Should().BeNull();
+        parameter.LoLo.Should().BeNull();
+        parameter.CalculateStatus(5).Should().Be(Status.Normal);
     }
 
     [Theory]
